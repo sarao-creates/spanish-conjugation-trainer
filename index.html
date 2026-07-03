@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Conjuga — Spanish speaking trainer</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ============ SETUP SCREEN ============ -->
+<div id="setup-screen" class="screen">
+  <header class="hero">
+    <h1>🎙️ Conjuga</h1>
+    <p class="tagline">Conjugate out loud, in real time — like in a real conversation.</p>
+  </header>
+
+  <div id="support-banner" class="banner hidden">
+    ⚠️ Your browser doesn't support speech recognition. Use <b>Chrome</b>, <b>Edge</b> or <b>Safari</b> for speaking mode — writing mode still works here.
+  </div>
+
+  <section class="panel">
+    <h2>Tenses <span class="hint-inline">(pick at least one)</span></h2>
+    <div id="tense-chips" class="chip-row"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Style</h2>
+    <div class="seg" id="style-seg">
+      <button data-value="drill" class="seg-btn">🎯 Drill<small>verb + pronoun, rapid fire</small></button>
+      <button data-value="conversation" class="seg-btn">💬 Conversation<small>answer real questions</small></button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Mode</h2>
+    <div class="seg" id="mode-seg">
+      <button data-value="speak" class="seg-btn">🎙️ Speaking</button>
+      <button data-value="write" class="seg-btn">⌨️ Writing</button>
+    </div>
+  </section>
+
+  <div class="panel-grid">
+    <section class="panel">
+      <h2>Timer</h2>
+      <div class="seg" id="timer-seg">
+        <button data-value="0" class="seg-btn">Off</button>
+        <button data-value="15" class="seg-btn">15s</button>
+        <button data-value="10" class="seg-btn">10s</button>
+        <button data-value="5" class="seg-btn">5s ⚡</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Verbs</h2>
+      <div class="seg" id="verbset-seg">
+        <button data-value="all" class="seg-btn">All</button>
+        <button data-value="regular" class="seg-btn">Regular only</button>
+        <button data-value="irregular" class="seg-btn">Irregular only</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="panel-grid">
+    <section class="panel">
+      <h2>Voice &amp; accent</h2>
+      <select id="lang-select" class="select">
+        <option value="es-MX">Español (México / Latinoamérica)</option>
+        <option value="es-ES">Español (España)</option>
+        <option value="es-US">Español (Estados Unidos)</option>
+        <option value="es-AR">Español (Argentina)</option>
+      </select>
+      <select id="voice-select" class="select select-stack">
+        <option value="">Auto (best available voice)</option>
+      </select>
+      <button id="voice-test" class="text-btn voice-test">🔊 Test voice</button>
+    </section>
+
+    <section class="panel">
+      <h2>Options</h2>
+      <label class="check"><input type="checkbox" id="vosotros-check" /> Include <b>vosotros</b></label>
+    </section>
+  </div>
+
+  <button id="start-btn" class="big-btn">Empezar →</button>
+</div>
+
+<!-- ============ PRACTICE SCREEN ============ -->
+<div id="practice-screen" class="screen hidden">
+  <header class="topbar">
+    <button id="back-btn" class="icon-btn" title="Settings">⚙️</button>
+    <div class="stats">
+      <span class="stat" title="Correct / total">✓ <b id="stat-score">0/0</b></span>
+      <span class="stat" title="Streak">🔥 <b id="stat-streak">0</b></span>
+      <span class="stat" title="Accuracy"><b id="stat-acc">–</b></span>
+    </div>
+    <div class="topbar-right">
+      <button id="mode-toggle" class="icon-btn" title="Switch speaking/writing">⌨️</button>
+      <button id="end-btn" class="text-btn">End session</button>
+    </div>
+  </header>
+
+  <main class="card" id="question-card">
+    <div class="tense-chip" id="q-tense">Pretérito</div>
+    <div class="question-text hidden" id="q-question">
+      <span id="q-question-text">¿Qué hiciste ayer?</span>
+      <button id="replay-btn" class="icon-btn" title="Hear the question again">🔊</button>
+    </div>
+    <div class="verb-line" id="q-verbline"><span id="q-verb">hablar</span> <span class="arrow">→</span> <span id="q-person">tú</span></div>
+    <div class="respond-line hidden" id="q-instruction">Responde con <b id="q-instr-verb">hacer</b> <span class="arrow">→</span> <b id="q-instr-pron">yo</b></div>
+    <button id="hint-toggle" class="text-btn hint-toggle hidden">Show translation (T)</button>
+    <div class="eng-hint" id="q-hint">“you spoke”</div>
+
+    <!-- Speaking UI -->
+    <div id="speak-ui" class="answer-zone">
+      <div class="mic-wrap">
+        <svg class="timer-ring" viewBox="0 0 120 120">
+          <circle class="ring-bg" cx="60" cy="60" r="54"/>
+          <circle class="ring-fg" id="ring-fg" cx="60" cy="60" r="54"/>
+        </svg>
+        <button id="mic-btn" class="mic-btn" title="Toggle microphone">🎙️</button>
+      </div>
+      <div class="status-line" id="speak-status">Escuchando…</div>
+      <div class="transcript" id="transcript">&nbsp;</div>
+    </div>
+
+    <!-- Writing UI -->
+    <div id="write-ui" class="answer-zone hidden">
+      <div class="timer-bar-wrap"><div class="timer-bar" id="timer-bar"></div></div>
+      <input id="answer-input" class="answer-input" type="text" autocomplete="off"
+             autocapitalize="off" spellcheck="false" placeholder="Escribe la conjugación…" />
+      <div class="accent-row">
+        <button class="accent-btn">á</button><button class="accent-btn">é</button>
+        <button class="accent-btn">í</button><button class="accent-btn">ó</button>
+        <button class="accent-btn">ú</button><button class="accent-btn">ñ</button>
+        <button id="submit-btn" class="submit-btn">Enviar ⏎</button>
+      </div>
+      <div class="status-line" id="write-status">&nbsp;</div>
+    </div>
+
+    <!-- Feedback -->
+    <div id="feedback" class="feedback hidden">
+      <div class="feedback-title" id="fb-title">✓ ¡Correcto!</div>
+      <div class="feedback-answer"><span id="fb-answer">hablaste</span>
+        <button id="say-btn" class="icon-btn" title="Hear it">🔊</button>
+      </div>
+      <div class="feedback-heard" id="fb-heard"></div>
+      <table class="conj-table" id="conj-table"></table>
+      <button id="next-btn" class="big-btn small">Siguiente ⏎</button>
+    </div>
+
+    <button id="skip-btn" class="text-btn skip">No sé — show answer</button>
+  </main>
+
+  <footer class="kbd-hints">
+    <span><kbd>Enter</kbd> done / next</span>
+    <span><kbd>T</kbd> translation</span>
+    <span><kbd>M</kbd> mic on/off</span>
+    <span><kbd>Esc</kbd> end session</span>
+  </footer>
+</div>
+
+<!-- ============ SUMMARY MODAL ============ -->
+<div id="summary-modal" class="modal hidden">
+  <div class="modal-card">
+    <h2>Session summary</h2>
+    <div class="summary-top" id="summary-top"></div>
+    <div id="summary-tenses"></div>
+    <div class="modal-actions">
+      <button id="again-btn" class="big-btn small">Practice again</button>
+      <button id="setup-btn" class="text-btn">Change settings</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
