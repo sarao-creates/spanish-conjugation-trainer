@@ -35,6 +35,8 @@ function saveSettings() {
 let stats, current, phase, lastKey;
 let timerHandle = null, timerEnd = 0;
 let recognition = null, recActive = false, micWanted = true;
+let usedPrompts = new Set(); // questions already asked this session
+let autoNextHandle = null;
 
 function resetStats() {
   stats = { total: 0, correct: 0, streak: 0, best: 0, times: [], perTense: {} };
@@ -120,13 +122,20 @@ function pickDrillQuestion() {
 }
 
 function pickConversationQuestion() {
-  const pool = PROMPTS.filter((p) => settings.tenses.includes(p.tense));
+  const all = PROMPTS.filter((p) => settings.tenses.includes(p.tense));
+  // never repeat a question within a session; reshuffle only once every one is used
+  let pool = all.filter((p) => !usedPrompts.has(p.q));
+  if (!pool.length) {
+    for (const p of all) usedPrompts.delete(p.q);
+    pool = all;
+  }
   let p, key, guard = 0;
   do {
     p = pool[Math.floor(Math.random() * pool.length)];
     key = 'prompt|' + p.q;
   } while (key === lastKey && guard++ < 10 && pool.length > 1);
   lastKey = key;
+  usedPrompts.add(p.q);
   const verb = VERBS.find((v) => v.inf === p.verb);
   const pronoun = p.pron || PERSON_LABELS[p.person][0];
   return { verb, tense: p.tense, person: p.person, pronoun, prompt: p, hint: p.eng };
@@ -517,13 +526,23 @@ function grade(heardText, result) {
     speak(full);
   }
 
+  // model answer, revealed and spoken on demand
+  const sample = current.prompt?.sample;
+  $('sample-wrap').classList.toggle('hidden', !sample);
+  $('sample-btn').classList.remove('hidden');
+  $('sample-text').classList.add('hidden');
+  $('sample-text').textContent = sample || '';
+
   $('speak-ui').classList.add('hidden');
   $('write-ui').classList.add('hidden');
   $('skip-btn').classList.add('hidden');
   $('feedback').classList.remove('hidden');
   $('next-btn').focus();
 
-  if (correct) setTimeout(() => { if (phase === 'feedback') nextQuestion(); }, 1300);
+  // drill keeps its rapid-fire pace; conversation waits so you can hear the example
+  if (correct && settings.style !== 'conversation') {
+    autoNextHandle = setTimeout(() => { if (phase === 'feedback') nextQuestion(); }, 1300);
+  }
 }
 
 function submitWritten() {
@@ -578,6 +597,7 @@ function startPractice() {
   if (!settings.tenses.length) return;
   resetStats();
   updateStats();
+  usedPrompts = new Set();
   micWanted = true;
   $('setup-screen').classList.add('hidden');
   $('practice-screen').classList.remove('hidden');
@@ -606,6 +626,14 @@ $('setup-btn').onclick = backToSetup;
 $('next-btn').onclick = () => nextQuestion();
 $('skip-btn').onclick = () => { if (phase === 'question') grade(null, 'skip'); };
 $('say-btn').onclick = () => speak(`${current.pronoun} ${current.answer}`);
+$('sample-btn').onclick = () => {
+  const sample = current?.prompt?.sample;
+  if (!sample) return;
+  if (autoNextHandle) clearTimeout(autoNextHandle); // don't advance while the example plays
+  $('sample-btn').classList.add('hidden');
+  $('sample-text').classList.remove('hidden');
+  speak(sample);
+};
 $('hint-toggle').onclick = () => {
   $('q-hint').classList.remove('hidden');
   $('hint-toggle').classList.add('hidden');

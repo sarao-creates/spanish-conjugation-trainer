@@ -178,6 +178,16 @@ body {
 .feedback-answer { font-size: 2.2rem; font-weight: 800; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .feedback-heard { color: var(--muted); margin-top: 8px; font-style: italic; min-height: 1.2em; }
 
+.sample-wrap { margin-top: 16px; }
+.sample-btn {
+  background: transparent; border: 2px solid #2d3663; color: var(--text);
+  padding: 9px 18px; border-radius: 999px; font-size: .95rem; cursor: pointer; transition: border-color .15s;
+}
+.sample-btn:hover { border-color: var(--accent); }
+.sample-text {
+  margin-top: 12px; font-size: 1.15rem; font-style: italic; color: var(--good);
+}
+
 .conj-table { margin: 18px auto 0; border-collapse: collapse; font-size: 1rem; }
 .conj-table td { padding: 4px 14px; text-align: left; }
 .conj-table td:first-child { color: var(--muted); text-align: right; }
